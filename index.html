@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>EV Item Calculator for Cobblemon</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      margin: 2rem;
+    }
+    #layout {
+      display: flex;
+      flex-direction: row;
+      align-items: flex-start;
+      gap: 2rem;
+    }
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    table {
+      border-collapse: collapse;
+      margin-top: 1rem;
+    }
+    td, th {
+      border: 1px solid #ccc;
+      padding: 0.5rem;
+    }
+    input {
+      width: 4rem;
+    }
+    .berry-info {
+      padding: 1rem;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      background-color: #f0f8ff;
+      display: none; /* Initial hidden */
+      max-width: 300px;
+      font-size: 0.95rem;
+      line-height: 1.6;
+      margin-bottom: 1rem;
+    }
+    .berry-name {
+      color: #0077cc;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+    .berry-image {
+      width: 24px;
+      height: 24px;
+      vertical-align: middle;
+      margin-right: 5px; /* Spacing between image and text */
+    }
+    .berry-name-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem; /* Small gap for overall berry name + image */
+    }
+
+    /* Style for the back button */
+    .back-button {
+      background-color: #e0e0e0; /* Light background for the circle */
+      border: none;
+      border-radius: 50%; /* Makes the button circular */
+      width: 30px; /* Width of the circle */
+      height: 30px; /* Height of the circle */
+      display: flex;
+      justify-content: center; /* Center arrow horizontally */
+      align-items: center; /* Center arrow vertically */
+      font-size: 1.2rem; /* Makes the arrow a bit thicker and shorter */
+      font-weight: bold; /* Makes the arrow bolder */
+      cursor: pointer;
+      padding: 0;
+      margin-right: 0.5rem;
+      color: #333; /* Arrow color */
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2); /* Slight shadow for a 3D effect */
+      transition: background-color 0.2s ease;
+    }
+    .back-button:hover {
+      background-color: #d0d0d0; /* Slight hover effect */
+    }
+  </style>
+</head>
+<body>
+  <h1>EV Item Calculator for Cobblemon</h1>
+  <div id="layout">
+    <div class="main">
+      <form onsubmit="calculate(); return false;">
+        <table>
+          <thead>
+            <tr><th>EV Item</th><th>Amount</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Protein</td><td><input type="number" id="protein" value="0" min="0"></td></tr>
+            <tr><td>Carbos</td><td><input type="number" id="carbos" value="0" min="0"></td></tr>
+            <tr><td>Iron</td><td><input type="number" id="iron" value="0" min="0"></td></tr>
+            <tr><td>Zinc</td><td><input type="number" id="zinc" value="0" min="0"></td></tr>
+            <tr><td>HP Up</td><td><input type="number" id="hpup" value="0" min="0"></td></tr>
+            <tr><td>Calcium</td><td><input type="number" id="calcium" value="0" min="0"></td></tr>
+            <tr><td>PP Up</td><td><input type="number" id="ppup" value="0" min="0"></td></tr>
+          </tbody>
+        </table>
+        <br>
+        <button type="submit">Calculate Ingredients</button>
+      </form>
+
+      <h2>Required Ingredients:</h2>
+      <div id="berryInfo" class="berry-info"></div>
+      <ul id="result"></ul>
+    </div>
+  </div>
+
+  <script>
+    const berryData = {
+      "Persim Berry": "spawns naturally in Plains biome",
+      "Cheri Berry": "spawns naturally in Plains biome",
+      "Figy Berry": "Persim Berry + Cheri Berry",
+      "Razz Berry": "spawns naturally in Taiga biome",
+      "Touga Berry": "Figy Berry + Razz Berry",
+      "Colbur Berry": "spawns naturally in Swamp biome",
+      "Spelon Berry": "Touga Berry + Colbur Berry",
+      "Occa Berry": "spawns naturally in Plains biome",
+      "Tamato Berry": "Touga Berry + Occa Berry",
+      "Chople Berry": "spawns naturally in Mountain biome",
+      "Lansat Berry": "Spelon Berry + Chople Berry",
+      "Salac Berry": "Spelon Berry + Tamato Berry",
+      "Chesto Berry": "spawns naturally in Forest biome",
+      "Wiki Berry": "Persim Berry + Chesto Berry",
+      "Bluk Berry": "spawns naturally in Taiga biome",
+      "Cornn Berry": "Wiki Berry + Bluk Berry",
+      "Passho Berry": "spawns naturally in Plains biome",
+      "Pamtre Berry": "Cornn Berry + Passho Berry",
+      "Rindo Berry": "spawns naturally in Forest biome",
+      "Kelpsy Berry": "Cornn Berry + Rindo Berry",
+      "Kebia Berry": "spawns naturally in Swamp biome",
+      "Micle Berry": "Pamtre Berry + Kebia Berry",
+      "Liechi Berry": "Pamtre Berry + Kelpsy Berry",
+      "Pecha Berry": "spawns naturally in Forest biome",
+      "Mago Berry": "Persim Berry + Pecha Berry",
+      "Nanab Berry": "spawns naturally in Taiga biome",
+      "Magost Berry": "Mago Berry + Nanab Berry",
+      "Tanga Berry": "spawns naturally in Swamp biome",
+      "Watmel Berry": "Magost Berry + Tanga Berry",
+      "Roseli Berry": "dropped by Absol / Sableye / Deino / Scraggy / Zorua / Pancham / Impidimp / Morpeko / Nickit",
+      "Qualot Berry": "Magost Berry + Roseli Berry",
+      "Chilan Berry": "spawns naturally in Mountain biome",
+      "Custap Berry": "Watmel Berry + Chilan Berry",
+      "Ganlon Berry": "Watmel Berry + Qualot Berry",
+      "Rawst Berry": "spawns naturally in Forest biome",
+      "Aguav Berry": "Persim Berry + Rawst Berry",
+      "Wepear Berry": "spawns naturally in Taiga biome",
+      "Rabuta Berry": "Aguav Berry + Wepear Berry",
+      "Babiri Berry": "spawns naturally in Swamp biome",
+      "Durin Berry": "Rabuta Berry + Babiri Berry",
+      "Shuca Berry": "spawns naturally in Mountain biome",
+      "Hondew Berry": "Rabuta Berry + Shuca Berry",
+      "Charti Berry": "spawns naturally in Mountain biome",
+      "Jaboca Berry": "Durin Berry + Charti Berry",
+      "Petaya Berry": "Durin Berry + Hondew Berry",
+      "Aspear Berry": "spawns naturally in Taiga biome",
+      "Iapapa Berry": "Persim Berry + Aspear Berry",
+      "Pinap Berry": "spawns naturally in Taiga biome",
+      "Nomel Berry": "Iapapa Berry + Pinap Berry",
+      "Payapa Berry": "spawns naturally in Swamp biome",
+      "Belue Berry": "Nomel Berry + Payapa Berry",
+      "Yache Berry": "spawns naturally in Mountain biome",
+      "Grepa Berry": "Nomel Berry + Yache Berry",
+      "Coba Berry": "spawns naturally in Swamp biome",
+      "Rowap Berry": "Belue Berry + Coba Berry",
+      "Apicot Berry": "Belue Berry + Grepa Berry",
+      "Oran Berry": "spawns naturally in Taiga biome",
+      "Lum Berry": "Oran Berry + one of [Cheri Berry / Chesto Berry / Pecha Berry / Rawst Berry / Aspear Berry]",
+      "Leppa Berry": "Oran Berry + one of [Razz Berry / Bluk Berry / Nanab Berry / Wepear Berry / Pinap Berry]",
+      "Sitrus Berry": "Lum Berry + one of [Figy Berry / Wiki Berry / Mago Berry / Aguav Berry / Iapapa Berry]",
+      "Hopo Berry": "Lum Berry + Leppa Berry",
+      "Wacan Berry": "spawns naturally in Mountain biome",
+      "Kasib Berry": "spawns naturally in Swamp biome",
+      "Enigma Berry": "Hopo Berry + one of [Occa Berry / Passho Berry / Wacan Berry / Rindo Berry / Yache Berry / Chople Berry / Kebia Berry / Shuca Berry / Coba Berry / Payapa Berry / Tanga Berry / Charti Berry / Kasib Berry / Haban Berry / Colbur Berry / Babiri Berry / Chilan Berry / Roseli Berry]",
+      "Maranga Berry": "Enigma Berry + Wacan Berry",
+      "Kee Kee Berry": "Enigma Berry + Kasib Berry",
+      "Haban Berry": "spawns naturally in Mountain biome",
+      "Pomeg Berry": "Sitrus Berry + Haban Berry",
+      "Starf Berry": "Pomeg Berry + one of [Tamato Berry / Kelpsy Berry / Qualot Berry / Hondew Berry / Grepa Berry]",
+      // "Vivichoke" and "Pep-up Flower" are not berries with mutation data.
+    };
+
+    const recipes = {
+      Protein: {
+        "Kelpsy Berry": 2,
+        "Red Mint Leaf": 2,
+        "Any Raw Meat": 2,
+        "Medicinal Brew": 1
+      },
+      Carbos: {
+        "Tamato Berry": 2,
+        "Green Mint Leaf": 2,
+        "Wheat": 2,
+        "Medicinal Brew": 1
+      },
+      Iron: {
+        "Qualot Berry": 2,
+        "Blue Mint Leaf": 2,
+        "Beetroot": 2,
+        "Medicinal Brew": 1
+      },
+      Zinc: {
+        "Grepa Berry": 2,
+        "Pink Mint Leaf": 2,
+        "Any Raw Fish": 2,
+        "Medicinal Brew": 1
+      },
+      "HP Up": {
+        "Pomeg Berry": 2,
+        "White Mint Leaf": 2,
+        "Sugar": 2,
+        "Medicinal Brew": 1
+      },
+      Calcium: {
+        "Hondew Berry": 2,
+        "Cyan Mint Leaf": 2,
+        "Bone Meal": 2,
+        "Medicinal Brew": 1
+      },
+      "PP Up": {
+        "Vivichoke": 2,
+        "Leppa Berry": 2,
+        "Pep-up Flower": 2,
+        "Medicinal Brew": 1
+      }
+    };
+
+    let berryHistory = []; // Array to store the history of displayed berries
+
+    function formatImageName(name) {
+      // Wandelt den Namen in Kleinbuchstaben um, ersetzt Leerzeichen durch Unterstriche und entfernt ".png" falls vorhanden
+      // Beispiel: "Grepa Berry" wird zu "grepa_berry.png"
+      // Beispiel: "Nomel" wird zu "nomel.png"
+      // JETZT ÄNDERUNG: Wenn die Datei nur "grepa.png" heißen soll, entfernen wir "_berry" am Ende
+      return name.toLowerCase().replace(/ /g, "_").replace(/_berry$/, '') + ".png";
+    }
+
+    function showBerryInfo(name, addToHistory = true) {
+      const info = document.getElementById("berryInfo");
+      info.innerHTML = ''; // Clear previous content
+
+      // --- Create Header (Back Button + Image + Name) ---
+      const headerDiv = document.createElement('div');
+      headerDiv.style.display = 'flex';
+      headerDiv.style.alignItems = 'center';
+
+      // Zurückpfeil-Logik: Nur anzeigen, wenn mehr als eine Beere im Verlauf ist (also "eine Ebene tiefer")
+      if (berryHistory.length >= 1 && berryHistory[0] !== name) {
+        const backButton = document.createElement('button');
+        backButton.className = 'back-button';
+        backButton.innerHTML = '&#x2190;'; // Unicode left arrow
+        backButton.onclick = goBackBerryHistory;
+        headerDiv.appendChild(backButton);
+      }
+
+      const nameWrapper = document.createElement('div');
+      nameWrapper.className = 'berry-name-wrapper';
+
+      const imgElement = document.createElement('img');
+      imgElement.className = 'berry-image';
+      imgElement.setAttribute('src', `images/${formatImageName(name)}`);
+      imgElement.alt = name;
+      imgElement.onerror = function() {
+        this.onerror = null; // Prevent infinite loops
+        this.src = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='; // Transparent GIF
+        console.error(`ERROR: Bild nicht gefunden oder konnte nicht geladen werden: "${this.src}" für Beere "${name}"`);
+      };
+      nameWrapper.appendChild(imgElement);
+
+      const strongName = document.createElement('strong');
+      strongName.textContent = name;
+      nameWrapper.appendChild(strongName);
+
+      headerDiv.appendChild(nameWrapper);
+      info.appendChild(headerDiv);
+
+      // --- Create Mutation Info ---
+      const mutationDiv = document.createElement('div');
+      mutationDiv.style.marginTop = '0.5rem'; // Add some spacing
+
+      if (berryData[name]) {
+        if (berryData[name].startsWith("spawns naturally in")) {
+          mutationDiv.innerHTML = `<em>${berryData[name]}</em>`;
+        } else if (berryData[name].startsWith("dropped by")) {
+          mutationDiv.innerHTML = `<em>${berryData[name]}</em>`;
+        }
+        else {
+          // "Mutation from: " text
+          const mutationText = document.createElement('em');
+          mutationText.textContent = `Mutation from: `;
+          mutationDiv.appendChild(mutationText);
+
+          // Split parents and create clickable spans
+          const parents = berryData[name].split(" + ");
+          parents.forEach((parent, index) => {
+            const trimmed = parent.trim().replace(/^one of \[/, '').replace(/\]$/, '');
+            const options = trimmed.split(' / ');
+            options.forEach((option, optionIndex) => {
+              const span = document.createElement('span');
+              span.className = 'berry-name';
+              span.textContent = option.trim();
+              span.onclick = () => showBerryInfo(option.trim());
+              mutationDiv.appendChild(span);
+
+              if (optionIndex < options.length - 1) {
+                mutationDiv.append(' / ');
+              }
+            });
+            if (index < parents.length - 1) {
+              mutationDiv.append(' + ');
+            }
+          });
+        }
+      } else {
+        mutationDiv.innerHTML = `<em>No mutation data available</em>`;
+      }
+      info.appendChild(mutationDiv);
+
+      // --- Update History ---
+      if (addToHistory && (berryHistory.length === 0 || berryHistory[berryHistory.length - 1] !== name)) {
+        if (berryHistory.length === 0) {
+          berryHistory.push(name); // Erste Beere = Root
+        } else {
+          berryHistory.push(name);
+        }
+      }
+
+      info.style.display = "block";
+    }
+
+    function goBackBerryHistory() {
+      if (berryHistory.length > 1) { // Only go back if there's more than one item in history
+        berryHistory.pop(); // Remove the current berry from history
+        const previousBerry = berryHistory[berryHistory.length - 1]; // Get the previous berry
+        showBerryInfo(previousBerry, false); // Display it without adding it back to history
+      } else {
+        // If only one entry or none, hide the info box and reset history
+        document.getElementById("berryInfo").style.display = "none";
+        berryHistory = [];
+      }
+    }
+
+    function calculate() {
+      const amount = {
+        Protein: parseInt(document.getElementById("protein").value) || 0,
+        Carbos: parseInt(document.getElementById("carbos").value) || 0,
+        Iron: parseInt(document.getElementById("iron").value) || 0,
+        Zinc: parseInt(document.getElementById("zinc").value) || 0,
+        "HP Up": parseInt(document.getElementById("hpup").value) || 0,
+        Calcium: parseInt(document.getElementById("calcium").value) || 0,
+        "PP Up": parseInt(document.getElementById("ppup").value) || 0
+      };
+
+      const ingredients = {};
+
+      for (const item in amount) {
+        const count = amount[item];
+        if (count > 0) {
+          for (const ingredient in recipes[item]) {
+            ingredients[ingredient] = (ingredients[ingredient] || 0) + recipes[item][ingredient] * count;
+          }
+        }
+      }
+
+      const resultList = document.getElementById("result");
+      resultList.innerHTML = "";
+      berryHistory = []; // Reset history on new calculation
+      document.getElementById("berryInfo").style.display = "none"; // Hide info box
+
+      for (const [ingredient, total] of Object.entries(ingredients)) {
+        if (total > 0) {
+          const li = document.createElement("li");
+          // Nur Klickbar machen, wenn die Beere in berryData ist (Vivichoke ist nicht mehr klickbar)
+          if (berryData[ingredient]) {
+            const span = document.createElement("span");
+            span.className = "berry-name";
+            span.textContent = ingredient;
+            span.onclick = () => showBerryInfo(ingredient, true); // Ensure initial click adds to history
+
+            li.appendChild(span);
+            li.append(`: ${total}`);
+          } else {
+            li.textContent = `${ingredient}: ${total}`;
+          }
+          resultList.appendChild(li);
+        }
+      }
+    }
+  </script>
+</body>
+</html>
